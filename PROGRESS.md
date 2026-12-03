@@ -153,11 +153,29 @@
 10. **%1RM only when the rep scheme changes** (e.g. 3×5 → 4×3). Within a
    scheme, the +/hold/− rule drives the weight. %1RM needs history, so
    week 1 of a first block asks Oscar to pick a starting weight.
-11. **Physical-test 1RMs** are logged as sets and reported as the
-   estimated 1RM of the best set. The spec's norms are in ×bodyweight; the
+11. **Strength tests are 3RMs, not 1RMs** (Oscar's request, 03/12/2026).
+   Squat, bench and deadlift tests log the heaviest clean set of 3; the Body
+   screen shows the 3RM and, only for comparing with the research norms
+   (which are 1RM × body mass), its Epley estimated 1RM. Schema v2 archives
+   the old 1RM test exercises so they leave the pickers; nothing is deleted. The spec's norms are in ×bodyweight; the
    comparison will use body weight once it's captured (Phase 3 onboarding).
 12. **Single athlete id** `"me"`; no Athlete record is needed until Phase 3
    onboarding.
+
+13. **Notion history import (one-off, read-only).** The 8 "BJJ Training
+   Log" rows (26/10–01/12/2026) were converted to a normal backup file and
+   imported via Settings → Import → Merge. The file is **not** in the repo
+   (personal data). Ids are `notion-<page id>`, so re-importing never
+   duplicates, and a sync record remembers each Notion page for Phase 5.
+   Assumptions: start 12:00 unless Notion gave a time; missing duration =
+   0 (no load); farmer carry 20 kg × 30 m (Notion said 30–40 m); exercise
+   RPE taken from Oscar's notes where given ("5/6" → 5.5, baseline "RPE 7–8"
+   → 7.5). Added exercises seen in the log: split squat, single-arm row,
+   Pallof press, neck isometrics, Copenhagen plank, ab wheel.
+14. **Progression with imported history.** Imported sets have no RIR, so
+   the rule uses the exercise RPE instead (RIR ≈ 10 − RPE); with neither,
+   it holds and says so. Increases round **up** to a weight that exists
+   (e.g. 2 kg dumbbell steps: 34 + 2.5 → 38).
 
 ## Open questions for Oscar
 

@@ -139,6 +139,8 @@ export async function addExerciseToSession(session: Session, exerciseId: string)
   if (!ex) return;
   const history = await historyFor(exerciseId, '9999', 4, session.id);
   let planned = setsFromHistory(history[0]);
+  // A first 3RM test: three build-up sets with a target of 3 reps.
+  if (!history[0] && ex.isTest && ex.measure === 'load_reps') planned = planned.map(() => ({ target: { reps: 3 }, targetReps: 3 }));
   const s = suggestNext(ex, history);
   if (s.value !== undefined && history[0]) planned = applySuggestion(ex, planned, s);
   const order = await db.exerciseLogs.where('sessionId').equals(session.id).count();

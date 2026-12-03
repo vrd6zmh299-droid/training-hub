@@ -74,6 +74,13 @@ export class TrainingDB extends Dexie {
       syncRecords: 'id, [target+recordTable+recordId], status',
       outbox: 'id, status, nextAttemptAt, [target+recordTable+recordId]',
     });
+    // v2: strength tests changed from 1RM to 3RM. Hide the old 1RM test
+    // exercises (any results logged against them are kept).
+    this.version(2).stores({}).upgrade(async (tx) => {
+      await tx.table('exercises')
+        .where('id').anyOf('test_bench_1rm', 'test_squat_1rm', 'test_deadlift_1rm')
+        .modify({ archived: true });
+    });
   }
 }
 

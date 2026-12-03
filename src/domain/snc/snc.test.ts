@@ -261,3 +261,25 @@ describe('typing a value into a set', () => {
     expect(adjustSets(E('back_squat'), [set({ plannedValue: { reps: 5 } })], 2.5, 'remaining')[0].plannedValue.kg).toBeUndefined();
   });
 });
+
+describe('3RM tests and RPE fallback', () => {
+  it('strength tests are 3-rep maxes', () => {
+    const tests = SEED_EXERCISES.filter((e) => e.isTest && e.measure === 'load_reps');
+    expect(tests.map((t) => t.id).sort()).toEqual(['test_bench_3rm', 'test_deadlift_3rm', 'test_squat_3rm']);
+    expect(Object.keys(config.testNorms)).not.toContain('bench_1rm');
+  });
+  it('uses exercise RPE when sets have no RIR (e.g. imported history)', () => {
+    const noRir = (kg: number) => set({ plannedValue: { kg, reps: 5 }, actualValue: { kg, reps: 5 }, targetReps: 5, successfulReps: 5, done: true });
+    const easy = { ...log('trap_bar_deadlift', [noRir(85), noRir(95), noRir(105)]), exerciseRpe: 5.5 };
+    expect(suggestNext(E('trap_bar_deadlift'), [easy])).toMatchObject({ rule: 'increase', value: 110 });
+    const hard = { ...log('bench_press', [noRir(50)]), exerciseRpe: 8.5 };
+    expect(suggestNext(E('bench_press'), [hard])).toMatchObject({ rule: 'hold', value: 50 });
+    const unknown = log('back_squat', [noRir(60)]);
+    expect(suggestNext(E('back_squat'), [unknown]).reason).toMatch(/No reps in reserve or RPE recorded/);
+  });
+  it('rounds an increase up to a weight that exists (2 kg dumbbell steps)', () => {
+    const noRir = (kg: number) => set({ plannedValue: { kg, reps: 8 }, actualValue: { kg, reps: 8 }, targetReps: 8, successfulReps: 8, done: true });
+    const row = { ...log('db_row', [noRir(30), noRir(34)]), exerciseRpe: 7.5 };
+    expect(suggestNext(E('db_row'), [row])).toMatchObject({ rule: 'increase', value: 38 });
+  });
+});

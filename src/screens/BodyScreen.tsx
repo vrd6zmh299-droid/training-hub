@@ -1,7 +1,7 @@
 import { config } from '../config';
 import { db } from '../db/db';
 import { historyFor } from '../data/snc';
-import { best1RM } from '../domain/snc/e1rm';
+import { epley1RM } from '../domain/snc/e1rm';
 import { fmtNum } from '../domain/snc/measures';
 import { formatDate } from '../lib/time';
 import type { Exercise, ExerciseLog, PhysicalTestKey } from '../types';
@@ -16,13 +16,17 @@ function testResult(ex: Exercise, log: ExerciseLog): number | undefined {
     case 'time': return Math.max(...done.map((s) => s.actualValue!.seconds ?? 0));
     case 'reps_only': return Math.max(...done.map((s) => s.actualValue!.reps ?? s.successfulReps ?? 0));
     case 'height': return Math.max(...done.map((s) => s.actualValue!.cm ?? 0));
-    case 'load_reps': return best1RM(done.map((s) => ({ kg: s.actualValue!.kg, reps: s.successfulReps ?? s.actualValue!.reps, rir: s.rir })));
+    // 3RM: the heaviest weight lifted for at least 3 clean reps.
+    case 'load_reps': {
+      const kgs = done.filter((s) => (s.successfulReps ?? s.actualValue!.reps ?? 0) >= 3).map((s) => s.actualValue!.kg ?? 0);
+      return kgs.length ? Math.max(...kgs) : undefined;
+    }
     default: return undefined;
   }
 }
 
 export function BodyScreen() {
-  const tests = useLive(() => db.exercises.filter((e) => !!e.isTest).toArray(), []) ?? [];
+  const tests = useLive(() => db.exercises.filter((e) => !!e.isTest && !e.archived).toArray(), []) ?? [];
   return (
     <>
       <section className="card">
@@ -46,10 +50,13 @@ function TestRow({ ex }: { ex: Exercise }) {
       <strong>{ex.name.replace('Test: ', '')}</strong>
       {latest ? (
         <span>
-          {fmtNum(latest.v!)} {unit}{ex.measure === 'load_reps' ? ' (estimated 1RM)' : ''} on {formatDate(latest.at)}
+          {ex.measure === 'load_reps' ? '3RM ' : ''}{fmtNum(latest.v!)} {unit} on {formatDate(latest.at)}
           {prev && <span className="muted"> · previous {fmtNum(prev.v!)} {unit} ({latest.v! >= prev.v! ? '+' : ''}{fmtNum(latest.v! - prev.v!)})</span>}
         </span>
       ) : <span className="muted">Not tested yet</span>}
+      {latest && ex.measure === 'load_reps' && (
+        <span className="small muted">≈ {fmtNum(epley1RM(latest.v!, 3)!)} kg estimated 1RM (Epley), used only to compare with the research ranges below.</span>
+      )}
       {norm && (
         <span className="small muted">
           Research ranges: {norm.beginner ? `beginner ${norm.beginner[0]}–${norm.beginner[1]} ${norm.unit}, ` : ''}elite {norm.elite[0]}–{norm.elite[1]} {norm.unit}

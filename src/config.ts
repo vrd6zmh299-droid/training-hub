@@ -173,9 +173,12 @@ export const config = {
     gi_grip_endurance: { unit: 's', beginner: [28, 36], elite: [54, 63] },
     gi_chinups: { unit: 'reps', beginner: [7, 10], elite: [15, 18] },
     cmj: { unit: 'cm', beginner: [30, 30], elite: [40, 45] },
-    bench_1rm: { unit: '×BM', beginner: null, elite: [1.3, 1.5] },
-    squat_1rm: { unit: '×BM', beginner: null, elite: [1.2, 1.2] },
-    deadlift_1rm: { unit: '×BM', beginner: null, elite: [1.7, 1.7] },
+    // Strength tests are 3-rep maxes (Oscar's choice). The published norms
+    // are for 1RM × body mass, so the app compares them using the 3RM's
+    // estimated 1RM (Epley) and labels it as estimated.
+    bench_3rm: { unit: '× body mass (1RM)', beginner: null, elite: [1.3, 1.5] },
+    squat_3rm: { unit: '× body mass (1RM)', beginner: null, elite: [1.2, 1.2] },
+    deadlift_3rm: { unit: '× body mass (1RM)', beginner: null, elite: [1.7, 1.7] },
   },
 
   // -------------------------------------------------------------------------

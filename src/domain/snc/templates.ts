@@ -55,7 +55,7 @@ const deload = (from: WeekSpec, bjjFocus: string, testing?: string): WeekSpec =>
   sncFocus: 'Deload: same weights, 40% fewer sets', testing,
 });
 
-const A1 = accum(75, 'Baseline: grip endurance, CMJ, 1RM or estimated 1RM');
+const A1 = accum(75, 'Baseline: grip endurance, CMJ, 3RM (squat, bench, deadlift)');
 
 export const BLOCK_TEMPLATES: BlockTemplate[] = [
   {

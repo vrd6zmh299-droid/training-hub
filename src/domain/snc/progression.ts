@@ -92,15 +92,27 @@ export function suggestNext(
     const v = roundToStep(lastTop * (1 - config.progression.missReduction), step);
     return { rule: 'decrease', value: v, reason: `You missed target reps last time, so drop ${config.progression.missReduction * 100}% (${fmtNum(lastTop)} → ${fmtNum(v)} ${unit}).` };
   }
-  const allEasy = sets.every((s) => s.rir !== undefined && s.rir >= config.progression.addLoadMinRir);
+  // RIR per set is best. If no set has RIR (e.g. imported history), use the
+  // exercise RPE instead: RIR ≈ 10 − exercise RPE.
+  const noSetRir = sets.every((s) => s.rir === undefined);
+  const allEasy = noSetRir
+    ? last.exerciseRpe !== undefined && 10 - last.exerciseRpe >= config.progression.addLoadMinRir
+    : sets.every((s) => s.rir !== undefined && s.rir >= config.progression.addLoadMinRir);
   if (allEasy) {
     let add: number;
     if (loadBased) add = ex.bodyHalf === 'upper' ? config.progression.addKgUpper : config.progression.addKgLower;
     else if (f === 'seconds') add = config.progression.addSeconds;
     else add = config.progression.addReps;
-    const v = lastTop + add;
-    const why = loadBased ? `(${ex.bodyHalf === 'upper' ? 'upper' : 'lower'} body: +${fmtNum(add)} kg)` : `(+${fmtNum(add)} ${unit})`;
-    return { rule: 'increase', value: v, reason: `Every set hit target with 2+ reps in reserve last time ${why}.` };
+    // Dumbbells etc. only come in fixed steps (e.g. 2 kg), so round the new
+    // value up to the next weight that actually exists.
+    const v = step ? Math.ceil((lastTop + add) / step - 1e-9) * step : lastTop + add;
+    const rounded = Math.abs(v - (lastTop + add)) > 1e-9 ? `, rounded up to ${fmtNum(v)} kg, the next weight available` : '';
+    const why = loadBased ? `(${ex.bodyHalf === 'upper' ? 'upper' : 'lower'} body: +${fmtNum(add)} kg${rounded})` : `(+${fmtNum(add)} ${unit})`;
+    const basis = noSetRir ? `Last time's exercise RPE was ${fmtNum(last.exerciseRpe!)} (2+ reps in reserve)` : 'Every set hit target with 2+ reps in reserve last time';
+    return { rule: 'increase', value: v, reason: `${basis} ${why}.` };
+  }
+  if (noSetRir && last.exerciseRpe === undefined) {
+    return { rule: 'hold', value: lastTop, reason: `No reps in reserve or RPE recorded last time, so hold at ${fmtNum(lastTop)} ${unit}.` };
   }
   return { rule: 'hold', value: lastTop, reason: `Last time hit target but at least one set was 0–1 reps from failure, so hold at ${fmtNum(lastTop)} ${unit}.` };
 }
@@ -113,6 +125,7 @@ export const PROGRESSION_RULE_TEXT = [
   'New rep scheme in the block → use the plan\'s % of your estimated 1RM.',
   `Deload week → same weight, ${config.deload.volumeReduction * 100}% fewer sets.`,
   `Timed holds add ${config.progression.addSeconds} s; bodyweight reps add ${config.progression.addReps}.`,
+  'If reps in reserve weren\'t recorded for the sets, the exercise RPE is used instead (RIR ≈ 10 − RPE).',
 ];
 
 /** Number of sets after the deload volume cut (at least 1). */

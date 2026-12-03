@@ -75,7 +75,7 @@ export interface Exercise extends BaseRecord {
 
 export type PhysicalTestKey =
   | 'gi_grip_endurance' | 'gi_chinups' | 'cmj'
-  | 'bench_1rm' | 'squat_1rm' | 'deadlift_1rm';
+  | 'bench_3rm' | 'squat_3rm' | 'deadlift_3rm';
 
 /** BUILD_PROMPT §8: one set as planned and as done. */
 export interface StrengthSet {

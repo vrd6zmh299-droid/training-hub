@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { db } from '../db/db';
+import Dexie from 'dexie';
+import { db, TrainingDB } from '../db/db';
 import type { StrengthSet } from '../types';
 import { doneAsPlanned, updateSet } from '../domain/snc/session';
 import {
@@ -87,5 +88,26 @@ describe('a gym session, start to finish', () => {
     await addExerciseToSession(b, 'plank');
     const [again] = await logsOf(b.id);
     expect(again.sets.map((s) => s.plannedValue.seconds)).toEqual([60, 60, 60]); // RIR 1 → hold
+  });
+});
+
+describe('schema v2 migration', () => {
+  it('hides the old 1RM tests on a phone that had v1, keeping everything else', async () => {
+    // Make a v1 database like the one already on Oscar's phone.
+    const old = new Dexie('migration-test');
+    old.version(1).stores({ exercises: 'id, name, pattern, isTest' });
+    await old.open();
+    await old.table('exercises').bulkAdd([
+      { id: 'test_squat_1rm', name: 'Test: squat 1RM', isTest: true },
+      { id: 'back_squat', name: 'Back squat' },
+    ]);
+    old.close();
+
+    const upgraded = new TrainingDB('migration-test');
+    await upgraded.open();
+    expect(upgraded.verno).toBe(2);
+    expect((await upgraded.exercises.get('test_squat_1rm'))!.archived).toBe(true);
+    expect((await upgraded.exercises.get('back_squat'))!.archived).toBeUndefined();
+    await upgraded.delete();
   });
 });
