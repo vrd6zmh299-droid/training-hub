@@ -1,0 +1,124 @@
+import { useEffect, useRef, useState } from 'react';
+import { applyTheme } from '../app/theme';
+import { db } from '../db/db';
+import { backupFilename, exportAll, importAll } from '../db/backup';
+import { getSettings, saveSettings } from '../db/settings';
+import { storageEstimate } from '../db/storage';
+import { formatDateTime } from '../lib/time';
+import type { AppSettings, ThemePref } from '../types';
+
+export function SettingsScreen() {
+  const [settings, setSettings] = useState<AppSettings | null>(null);
+  const [storage, setStorage] = useState<Awaited<ReturnType<typeof storageEstimate>>>(null);
+  const [includeVideo, setIncludeVideo] = useState(false);
+  const [mode, setMode] = useState<'merge' | 'replace'>('merge');
+  const [message, setMessage] = useState<string | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    getSettings().then(setSettings);
+    storageEstimate().then(setStorage);
+  }, []);
+
+  if (!settings) return null;
+
+  async function setTheme(theme: ThemePref) {
+    setSettings(await saveSettings({ theme }));
+    applyTheme(theme);
+  }
+
+  async function doExport() {
+    const data = await exportAll(db, { includeVideo });
+    const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+    const name = backupFilename();
+    const file = new File([blob], name, { type: 'application/json' });
+    // On phones, the share sheet lets you save straight to Files / iCloud / Drive.
+    if (navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: 'Training Hub backup' });
+      } catch {
+        return; // user cancelled the share sheet
+      }
+    } else {
+      const url = URL.createObjectURL(blob);
+      const a = Object.assign(document.createElement('a'), { href: url, download: name });
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+    setSettings(await saveSettings({ lastBackupAt: new Date().toISOString() }));
+    setMessage('Backup exported.');
+  }
+
+  async function doImport(file: File) {
+    try {
+      if (mode === 'replace' && !confirm('Replace ALL data on this device with the backup? This cannot be undone.')) return;
+      const data = JSON.parse(await file.text());
+      const res = await importAll(db, data, { mode });
+      setMessage(`Imported ${res.written} records (${res.skipped} already up to date).`);
+      setSettings(await getSettings());
+    } catch (e) {
+      setMessage(`Import failed: ${(e as Error).message}`);
+    } finally {
+      if (fileInput.current) fileInput.current.value = '';
+    }
+  }
+
+  return (
+    <>
+      <section className="card">
+        <h2>Appearance</h2>
+        <div className="segmented" role="radiogroup" aria-label="Theme">
+          {(['dark', 'light', 'system'] as ThemePref[]).map((t) => (
+            <button key={t} role="radio" aria-checked={settings.theme === t}
+              className={settings.theme === t ? 'active' : ''} onClick={() => setTheme(t)}>
+              {t[0].toUpperCase() + t.slice(1)}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="card">
+        <h2>Backup</h2>
+        <p className="muted">
+          Your data lives only on this phone until you export it.
+          Last backup: {settings.lastBackupAt ? formatDateTime(settings.lastBackupAt) : 'never'}.
+        </p>
+        <label className="check">
+          <input type="checkbox" checked={includeVideo} onChange={(e) => setIncludeVideo(e.target.checked)} />
+          Include video clips (much larger file)
+        </label>
+        <button className="btn primary block" onClick={doExport}>Export all data (JSON)</button>
+
+        <h3>Import</h3>
+        <div className="segmented" role="radiogroup" aria-label="Import mode">
+          <button role="radio" aria-checked={mode === 'merge'} className={mode === 'merge' ? 'active' : ''} onClick={() => setMode('merge')}>Merge</button>
+          <button role="radio" aria-checked={mode === 'replace'} className={mode === 'replace' ? 'active' : ''} onClick={() => setMode('replace')}>Replace all</button>
+        </div>
+        <p className="muted small">
+          Merge keeps whichever copy of each record was edited most recently. Replace wipes this device first.
+        </p>
+        <input ref={fileInput} type="file" accept="application/json,.json" hidden
+          onChange={(e) => e.target.files?.[0] && doImport(e.target.files[0])} />
+        <button className="btn block" onClick={() => fileInput.current?.click()}>Import (JSON)</button>
+        {message && <p role="status">{message}</p>}
+      </section>
+
+      <section className="card">
+        <h2>Storage</h2>
+        {storage ? (
+          <p className="muted">
+            Using {storage.usedMB} MB of about {storage.quotaMB} MB.{' '}
+            {storage.persisted
+              ? 'Protected: the browser will not clear this data on its own.'
+              : 'Not protected yet. Install the app to your home screen so the browser keeps your data.'}
+          </p>
+        ) : <p className="muted">Storage information isn't available in this browser.</p>}
+      </section>
+
+      <section className="card">
+        <h2>About</h2>
+        <p className="muted small">Training Hub v{__APP_VERSION__} · data stays on this device · UK units</p>
+      </section>
+    </>
+  );
+}

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#0f1115"/>
+  <!-- kettlebell handle -->
+  <path d="M168 250 V176 a64 64 0 0 1 64 -64 h48 a64 64 0 0 1 64 64 V250" fill="none" stroke="#4f9dff" stroke-width="34" stroke-linecap="round"/>
+  <!-- kettlebell body -->
+  <circle cx="256" cy="310" r="118" fill="#4f9dff"/>
+  <!-- belt across the bell -->
+  <rect x="138" y="292" width="236" height="36" fill="#0f1115"/>
+  <rect x="236" y="280" width="40" height="60" rx="6" fill="#eef0f4"/>
+</svg>
