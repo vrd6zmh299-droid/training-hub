@@ -27,8 +27,10 @@ npm run preview    # serve the built app locally
 | `src/types/` | All data types (extends the spec's model) |
 | `src/config.ts` | Every tunable number: weights, thresholds, multipliers |
 | `src/db/` | Dexie database, backup (export/import), settings |
+| `src/domain/` | Pure logic (no database): S&C measures, RPE, progression, bulk adjust, 1RM, block templates, exercise library |
+| `src/data/` | Database reads/writes the screens use |
 | `src/lib/` | Small helpers: ULIDs, UK date/time formatting |
 | `src/app/` | App shell, navigation, theme |
-| `src/screens/` | One file per screen: Today, Log, Progress, Plan, Body, Settings |
+| `src/screens/` | One file per screen; `session/` is the set-by-set gym logger |
 | `src/ui/` | Shared UI pieces and the stylesheet |
 | `.github/workflows/deploy.yml` | Test → build → publish to GitHub Pages |

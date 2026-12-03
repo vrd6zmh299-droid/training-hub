@@ -157,13 +157,16 @@ export const config = {
     /** Target reps missed → reduce by this fraction. */
     missReduction: 0.05,
     deloadVolumeFactor: 0.6,
+    /** Non-load measures: added on a "progress" result. */
+    addSeconds: 5,
+    addReps: 1,
   },
 
   /**
-   * Exercise RPE suggestion (BUILD_PROMPT §4.2): the larger of the hardest
-   * set and a final-set-weighted average. See src/domain/snc/rpe.ts.
+   * Exercise RPE suggestion (BUILD_PROMPT §4.2): a blend of the final set's
+   * RPE (this weight) and the hardest set's RPE. See src/domain/snc/rpe.ts.
    */
-  exerciseRpe: { finalSetWeight: 2 },
+  exerciseRpe: { finalSetWeight: 0.6 },
 
   /** Physical test norms (spec §8.1) [Evidence: Andreato et al.]. */
   testNorms: {

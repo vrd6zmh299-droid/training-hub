@@ -5,12 +5,14 @@
 | Phase | State |
 |---|---|
 | 0. Foundation | ✅ Done (03/12/2026) |
-| 1. S&C logging | ⏭ Next |
-| 2. Summaries, read-aloud, diagrams | — |
+| 1. S&C logging | ✅ Done (03/12/2026) |
+| 2. Summaries, read-aloud, diagrams | ⏭ Next |
 | 3. BJJ and striking | — |
 | 4. Cloudflare Worker + Strava | — |
 | 5. Notion sync | — |
 | 6. Progress, load and polish | — |
+
+---
 
 ---
 
@@ -52,6 +54,61 @@
 - Not yet verified: install on Oscar's actual phone (needs the repo pushed
   and Pages enabled — `SETUP.md` Part 1).
 
+## Phase 1 — S&C logging (done; 1a and 1b both landed in one session)
+
+**Built**
+- **Exercise library**: 46 seeded exercises across all 9 measure types
+  (barbell main lifts, grip, jumps, core, kettlebell/parallette home work,
+  mat drills, conditioning intervals, and the 6 spec §8.1 physical tests).
+  Each has 3–5 cues, pattern, equipment, gym/home, body half, load step
+  (1.25 kg presses, 2.5 kg lower body, 4 kg kettlebells). Seeding only adds
+  missing ones, so edits are never overwritten. Add/edit/hide in
+  Plan → Exercise library.
+- **Set logging** (`src/screens/session/`): one line per set, a big
+  **Done as planned** button (one tap), then a one-tap RIR prompt if RIR is
+  unknown. Tap a set to edit with ± steppers (tap the number to type).
+  Typing a value into set 1 carries it to later sets with no value. Count-up
+  timer for timed holds. Per-set note. RPE = 10 − RIR, with a one-tap override.
+- **Bulk adjust**: ±step to remaining sets, +step to all sets (also
+  corrects logged sets), and a session-wide ±% that rounds to each
+  exercise's step. Each uses the measure's own unit (kg / s / cm / m / reps).
+- **Exercise RPE**: suggested once all sets are done, with the formula in
+  an info tooltip; confirm with one tap or pick your own.
+- **End of session**: session RPE (provisional), time in gym (auto,
+  editable), soreness 1–5, niggles (body-region picker incl. all spec §8.4
+  regions, side where relevant, free text), sleep 1–5, notes.
+- **Delayed RPE**: an in-app "Confirm session RPE" banner from 20 minutes
+  after finishing, plus an opt-in notification while the app is running.
+  Confirming recalculates load.
+- **Session load** = RPE × minutes, stored on the session and
+  recalculated on every edit.
+- **Blocks**: default 12-week and sub-elite 9-week templates, each with
+  Full body A/B, Conditioning and an optional Home session every week.
+  The Plan tab shows week-by-week phase, focus, testing and sessions;
+  Today shows this week's sessions with ✓ ticks and a **Start** button.
+- **Progression rule** with a "why?" explanation on every exercise card
+  (+2.5/+5 kg, hold, −5%, %1RM on a rep-scheme change, deload −40% sets).
+  Estimated 1RM uses Epley with RIR-adjusted reps and is always labelled
+  "estimated".
+- **Physical tests** on the Body tab: your latest result versus the
+  previous one first, research ranges second.
+- Autosave: every tap writes to IndexedDB, so a session can be left and
+  resumed (Today shows **Resume**).
+
+**Verified**
+- 58 unit/integration tests pass: RIR→RPE, exercise-RPE suggestion,
+  every branch of the progression rule, bulk adjust per measure, Epley,
+  finish/load/delayed-RPE timing, block templates, carry-over editing, and a
+  data-level run of block → session → sets → finish → confirm → next
+  session suggests +5 kg (plus deload cutting 3 sets to 2).
+- In headless Chromium (iPhone 13) with the network **off**: chose a block,
+  started Full body A, typed 100 kg (carried to sets 2–3), bulk +2.5 kg,
+  Done as planned ×2, confirmed exercise RPE, used the hold timer, reloaded
+  mid-session and resumed with nothing lost, finished with RPE, soreness and
+  a left-knee niggle, then saw the RPE banner 25 min later (simulated) and
+  confirmed it. No console errors.
+- Not yet verified on Oscar's real phone in a real gym.
+
 ---
 
 ## Decisions (and deviations from the brief)
@@ -66,8 +123,11 @@
    notification without a push server. Phase 1 will rely on the in-app
    "Confirm session RPE" banner and only notify while the app is open or
    backgrounded. Real Web Push via the Worker is noted in `docs/FUTURE.md`.
-3. **Exercise RPE formula** (for Phase 1, recorded in `config.exerciseRpe`):
-   `max( hardest set RPE , weighted mean where the final set counts ×2 )`.
+3. **Exercise RPE formula** (`config.exerciseRpe.finalSetWeight` = 0.6):
+   `0.6 × final set RPE + 0.4 × hardest set RPE`, rounded to 0.5. (The
+   Phase 0 note said "max of hardest and a weighted mean", but that always
+   equals the hardest set, so it ignored the final-set weighting the brief
+   asks for.)
 4. **No router or state library.** Five tabs + Settings use a 20-line hash
    router; Dexie is the state store.
 5. **Dependencies:** runtime = `react`, `react-dom`, `dexie` only. Dev =
@@ -82,23 +142,39 @@
    in Phase 4.
 7. **Repo visibility:** public is required for free GitHub Pages. Only code
    is in the repo; data and secrets never are.
+8. **"Done as planned" and RIR.** One tap logs the planned numbers. RIR is
+   copied from the previous set if there is one; otherwise a one-tap RIR row
+   appears. A blank RIR makes the progression rule *hold* rather than guess.
+   If the plan has no weight yet (first time, or no 1RM), the button reads
+   "Enter weight" instead.
+9. **Deload = same weight, fewer sets** (3 → 2, 4 → 2), per spec §5.3's
+   "−40% volume". Weeks in the template aren't pre-trimmed; the trim happens
+   when the session starts.
+10. **%1RM only when the rep scheme changes** (e.g. 3×5 → 4×3). Within a
+   scheme, the +/hold/− rule drives the weight. %1RM needs history, so
+   week 1 of a first block asks Oscar to pick a starting weight.
+11. **Physical-test 1RMs** are logged as sets and reported as the
+   estimated 1RM of the best set. The spec's norms are in ×bodyweight; the
+   comparison will use body weight once it's captured (Phase 3 onboarding).
+12. **Single athlete id** `"me"`; no Athlete record is needed until Phase 3
+   onboarding.
 
 ## Open questions for Oscar
 
-- What should the GitHub repo be called (default `training-hub`)? Once it
-  exists and is attached to the session, Claude can push the code.
-- Roughly how many S&C sessions a week, and gym-only or some at home?
-  (Sets the default plan in Phase 1; there's a sensible default if not.)
+- Is a week of **2 gym sessions + 1 conditioning + 1 optional home
+  session** right? Exercises can be swapped per session in the app, but
+  the template itself is in `src/domain/snc/templates.ts`.
+- Do you own fixed-weight kettlebells (4 kg jumps assumed) and micro-plates
+  (1.25 kg steps assumed on presses)? Both are editable per exercise.
 
-## Next: Phase 1 — S&C logging
+## Next: Phase 2 — Summaries, read-aloud, diagrams
 
-Likely too big for one session; planned split:
-
-- **1a.** Exercise library seed (all measures, cues, home options), set
-  logging UI with steppers and "Done as planned", RIR→RPE, exercise-RPE
-  suggestion, autosave/resume, end-of-session fields, delayed RPE banner,
-  session load.
-- **1b.** Blocks → weeks → planned sessions; seed the default 12-week and
-  sub-elite 9-week templates; progression rule with "why?" explanation;
-  bulk adjust (per measure); deload −40% volume; estimated 1RM (Epley,
-  RIR-adjusted); physical tests as special exercises.
+- `SummaryProvider` interface + `TemplateSummaryProvider` (replaces the
+  simple paragraph in `src/domain/snc/paragraph.ts`): last session, today's
+  target, 4-session trend, PRs, one cue.
+- Read-aloud via `speechSynthesis` + IntersectionObserver, en-GB voice
+  picker, rate, global toggle, speaker icon to replay.
+- Hand-authored SVG stick-figure diagrams for every seeded exercise
+  (ids already set as `diagramId`), placeholder + link for the rest.
+- Block intro screen (swipeable) on block start and from Plan.
+- Disabled-by-default `OpenAICompatibleSummaryProvider` with 3 s fallback.

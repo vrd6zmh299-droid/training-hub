@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { requestNotificationPermission } from '../app/notify';
 import { applyTheme } from '../app/theme';
 import { db } from '../db/db';
 import { backupFilename, exportAll, importAll } from '../db/backup';
@@ -75,6 +76,23 @@ export function SettingsScreen() {
             </button>
           ))}
         </div>
+      </section>
+
+      <section className="card">
+        <h2>Reminders</h2>
+        <label className="check">
+          <input type="checkbox" checked={settings.notificationsOptIn} onChange={async (e) => {
+            const want = e.target.checked && (await requestNotificationPermission());
+            setSettings(await saveSettings({ notificationsOptIn: want }));
+            if (e.target.checked && !want) setMessage('Notifications are blocked for this app in your phone settings.');
+          }} />
+          Notify me to confirm session RPE 20 minutes after a session
+        </label>
+        <p className="small muted">
+          Works while the app is still open or in the background. If it's closed, you'll see a
+          "Confirm session RPE" banner next time you open it. On iPhone, notifications only work
+          when the app is installed to the home screen.
+        </p>
       </section>
 
       <section className="card">

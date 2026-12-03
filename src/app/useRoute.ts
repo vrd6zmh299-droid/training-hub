@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
-import { parseHash, type Route } from './routes';
+import { parseHash, type Location } from './routes';
 
-export function useRoute(): [Route, (r: Route) => void] {
-  const [route, setRoute] = useState<Route>(() => parseHash(location.hash));
+export function useRoute(): Location {
+  const [loc, setLoc] = useState<Location>(() => parseHash(location.hash));
   useEffect(() => {
-    const onChange = () => setRoute(parseHash(location.hash));
+    const onChange = () => {
+      setLoc(parseHash(location.hash));
+      window.scrollTo(0, 0);
+    };
     window.addEventListener('hashchange', onChange);
     return () => window.removeEventListener('hashchange', onChange);
   }, []);
-  const go = (r: Route) => {
-    location.hash = `#/${r}`;
-  };
-  return [route, go];
+  return loc;
 }
