@@ -23,7 +23,7 @@ export function LogScreen() {
                 <strong>{s.title ?? s.kind}</strong>
                 <div className="small muted">
                   {formatDateTime(s.start)}
-                  {s.status === 'in_progress' ? ' · in progress' : ` · ${s.durationMin} min · RPE ${s.rpe ?? '–'}${s.rpeStatus === 'provisional' ? '*' : ''} · load ${s.loadAU ?? '–'}`}
+                  {s.status === 'in_progress' ? ' · in progress' : ` · ${s.durationMin ? `${s.durationMin} min` : 'no duration'} · RPE ${s.rpe ?? '–'}${s.rpeStatus === 'provisional' ? '*' : ''} · load ${s.loadAU ?? '–'}`}
                 </div>
               </button>
             </li>

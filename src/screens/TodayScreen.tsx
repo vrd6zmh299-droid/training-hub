@@ -1,5 +1,6 @@
 import { go } from '../app/routes';
-import { activeBlock, currentWeek, inProgressSessions, plannedSessionsFor, sessionsForWeek, startAdhocSession, startPlannedSession } from '../data/snc';
+import { activeBlock, currentWeek, inProgressSessions, plannedSessionsFor, recentSessions, sessionsForWeek, startAdhocSession, startPlannedSession } from '../data/snc';
+import { daysBetween } from '../lib/time';
 import { formatDate, formatTime, londonDate } from '../lib/time';
 import { useLive } from '../ui/hooks/useLive';
 
@@ -14,6 +15,9 @@ export function TodayScreen() {
   const doneIds = new Set(done.map((s) => s.plannedSessionId));
   const next = planned.find((p) => !doneIds.has(p.id));
 
+  const last = (useLive(() => recentSessions(5), []) ?? []).find((s) => s.status === 'finished');
+  const lastGym = (useLive(() => recentSessions(30), []) ?? []).find((s) => s.status === 'finished' && s.kind === 'strength');
+
   const start = async (plannedId: string) => go('session', (await startPlannedSession(plannedId)).id);
   const quick = async () => go('session', (await startAdhocSession()).id);
 
@@ -26,6 +30,18 @@ export function TodayScreen() {
           Resume {s.title ?? 'session'} (started {formatTime(s.start)})
         </button>
       ))}
+
+      {last && (
+        <section className="card">
+          <h2>Last session</h2>
+          <p>
+            <strong>{last.title ?? last.kind}</strong>{' '}
+            <span className="muted small">{formatDate(last.start)} · {ago(last.start)}</span>
+          </p>
+          {lastGym && lastGym.id !== last.id && <p className="small muted">Last gym session: {lastGym.title} ({ago(lastGym.start)}).</p>}
+          <button type="button" className="btn block" onClick={() => go('progress')}>See your next gym targets</button>
+        </section>
+      )}
 
       {block && week && (
         <section className="card">
@@ -70,4 +86,9 @@ export function TodayScreen() {
       <p className="small muted">BJJ and striking logging arrives in Phase 3.</p>
     </>
   );
+}
+
+function ago(iso: string): string {
+  const d = Math.floor(daysBetween(iso, new Date()));
+  return d <= 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`;
 }

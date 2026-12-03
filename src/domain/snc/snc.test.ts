@@ -283,3 +283,12 @@ describe('3RM tests and RPE fallback', () => {
     expect(suggestNext(E('db_row'), [row])).toMatchObject({ rule: 'increase', value: 38 });
   });
 });
+
+describe('bodyweight progression', () => {
+  it('talks about reps, not "0 kg", for pull-ups at bodyweight', () => {
+    const bw = (reps: number) => set({ plannedValue: { kg: 0, reps }, actualValue: { kg: 0, reps }, targetReps: reps, successfulReps: reps, done: true });
+    const s = suggestNext(E('pullup'), [log('pullup', [bw(8), bw(8), bw(7)])]);
+    expect(s.reason).toMatch(/Bodyweight: match 8 reps/);
+    expect(s.reason).not.toMatch(/0 kg/);
+  });
+});

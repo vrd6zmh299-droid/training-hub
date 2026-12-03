@@ -98,6 +98,12 @@ export function suggestNext(
   const allEasy = noSetRir
     ? last.exerciseRpe !== undefined && 10 - last.exerciseRpe >= config.progression.addLoadMinRir
     : sets.every((s) => s.rir !== undefined && s.rir >= config.progression.addLoadMinRir);
+  // Pull-ups etc. at bodyweight: progress reps first, not weight.
+  if (ex.measure === 'bodyweight_plus' && lastTop === 0) {
+    const bestReps = Math.max(...sets.map((s) => s.successfulReps ?? s.actualValue!.reps ?? 0));
+    if (allEasy) return { rule: 'increase', value: 0, reason: `Bodyweight: aim for ${bestReps + 1} reps on your best set (+1 rep).` };
+    return { rule: 'hold', value: 0, reason: `Bodyweight: match ${bestReps} reps on your best set, then add a rep.` };
+  }
   if (allEasy) {
     let add: number;
     if (loadBased) add = ex.bodyHalf === 'upper' ? config.progression.addKgUpper : config.progression.addKgLower;

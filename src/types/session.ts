@@ -118,7 +118,7 @@ export interface Session extends BaseRecord {
   videoClipIds?: string[];
 
   // --- Imports (Strava / FIT) ---
-  source: 'manual' | 'strava' | 'fit';
+  source: 'manual' | 'strava' | 'fit' | 'notion';
   importedActivityId?: string;
   avgHr?: number;
   maxHr?: number;

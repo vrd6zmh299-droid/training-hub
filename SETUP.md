@@ -107,6 +107,34 @@ banner; tap it when you're not mid-set.
 
 ---
 
+## Part 1b — Bring in your Notion training history
+
+You can do this any time, and as often as you like. Re-importing updates
+sessions that were already imported instead of adding copies.
+
+1. On your phone or computer, open **Notion** and go to the **Training Log**
+   database (the one with Weights, No-gi and so on).
+2. Tap or click **•••** in the top-right corner of the database page.
+3. Choose **Export**.
+4. Set **Export format** to **Markdown & CSV**. Leave everything else as it is.
+5. Tap **Export**. Notion downloads a `.zip` file (on iPhone it goes to the
+   Files app, usually in **Downloads**).
+6. Open **Training Hub** → the **sliders icon** (top right) → **Settings**.
+7. Under **Import from Notion**, tap **Choose Notion export** and pick the
+   `.zip` file. (If you unzipped it, pick the `.csv` file ending in `_all.csv`.)
+8. You'll see a summary such as "8 sessions (8 new), 82 sets". Open the
+   **Progress** tab to see your lifts and next targets.
+
+The importer reads the **Lifts** column, written the way you've been writing
+it, e.g. `Squat 3x5 @ 60 kg`, `Trap-bar DL: 65,85,105 kg x5`,
+`Bench press: 3 x 5 @ 50,50,50 kg RPE 7/8`, `Neck isos 3x20s`,
+`Row skipped`. Exercises it doesn't recognise are added to your exercise
+list rather than lost.
+
+Note: if you edit an imported session in the app and then import again,
+the Notion version replaces your edit. Sessions you log in the app itself
+are never touched.
+
 ## Part 2 — Cloudflare Worker and Strava (Phase 4)
 
 *Written in Phase 4.*

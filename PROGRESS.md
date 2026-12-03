@@ -6,6 +6,7 @@
 |---|---|
 | 0. Foundation | ✅ Done (03/12/2026) |
 | 1. S&C logging | ✅ Done (03/12/2026) |
+| 1.5 Notion history import + Progress tab | ✅ Done (03/12/2026) |
 | 2. Summaries, read-aloud, diagrams | ⏭ Next |
 | 3. BJJ and striking | — |
 | 4. Cloudflare Worker + Strava | — |
@@ -172,6 +173,11 @@
    RPE taken from Oscar's notes where given ("5/6" → 5.5, baseline "RPE 7–8"
    → 7.5). Added exercises seen in the log: split squat, single-arm row,
    Pallof press, neck isometrics, Copenhagen plank, ab wheel.
+15. **Notion import is file-based for now.** The app is local-first with no
+   server until Phase 4, and a Notion token must never be in the front-end.
+   So Phase 1.5 reads Notion's own export file. The live two-way mirror is
+   still Phase 5 (Worker), and its mapping still needs Oscar's OK before it
+   writes anything.
 14. **Progression with imported history.** Imported sets have no RIR, so
    the rule uses the exercise RPE instead (RIR ≈ 10 − RPE); with neither,
    it holds and says so. Increases round **up** to a weight that exists
@@ -184,6 +190,48 @@
   the template itself is in `src/domain/snc/templates.ts`.
 - Do you own fixed-weight kettlebells (4 kg jumps assumed) and micro-plates
   (1.25 kg steps assumed on presses)? Both are editable per exercise.
+
+## Phase 1.5 — Notion history import and a real Progress tab (done)
+
+Oscar asked for a proper, repeatable import of his Notion history and for
+the app to do something tangible with it.
+
+- **Settings → Import from Notion** takes Notion's "Markdown & CSV" export
+  (.zip, nested .zip or .csv). Hand-written zip reader using the browser's
+  `DecompressionStream`, so no dependency (`src/lib/unzip.ts`); small CSV
+  reader (`src/lib/csv.ts`).
+- **Lifts text parser** (`src/domain/import/lifts.ts`) reads every format
+  in his log: per-set weight lists, `3x5 @ 60 kg`, `3 x 8 per side @ a,b,c kg`,
+  `RPE 7/8` (→ 7.5), timed holds, carries with distance ranges (low end
+  kept, range in the set note), bodyweight reps, "skipped".
+- **Name matching** against the library with shorthand (DL, RDL, OHP,
+  1-arm), plurals and unambiguous prefixes ("Pallof"). Unknown names become
+  new custom exercises instead of being dropped.
+- **Idempotent**: session id = `notion-<date>-<title slug>`; re-import
+  replaces that session's exercise logs. It also takes over sessions from
+  the earlier hand-made import (same date and title). App-logged sessions
+  are never touched.
+- Checked the Notion workspace: the "Lift Sets" database only covers the
+  first three gym sessions and repeats numbers already in the Lifts text,
+  and the page bodies hold plans, not results. So the importer ignores
+  them. Verified end-to-end on all 8 real rows (82 sets, no warnings,
+  imported twice, no duplicates). The real data is not in the repo.
+- **Progress tab** (`src/screens/ProgressScreen.tsx`, `src/ui/charts.tsx`,
+  `src/domain/progress.ts`):
+  - This week vs last week (sessions, minutes, load).
+  - "Next time in the gym": per-lift target from the progression rule, tap
+    for the reason.
+  - Lift chart (top set or Epley estimate) with tap-to-inspect and a table
+    view.
+  - Weekly stacked load/minutes/sessions by S&C / BJJ / striking for 8 weeks.
+  - Recent mat notes.
+  - Charts are hand-written SVG with no chart library. The categorical
+    colours were validated for colour-blind separation in both themes; light
+    mode has two low-contrast hues, so every chart has a legend and table.
+- Today shows the last session and links to the targets. Imported
+  BJJ/striking sessions open as a notes view (no "+ Add exercise").
+- Pull-ups at bodyweight now progress in reps ("aim for 9 reps"), not "0 kg".
+- 105 tests (was 62).
 
 ## Next: Phase 2 — Summaries, read-aloud, diagrams
 

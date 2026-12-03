@@ -11,6 +11,7 @@ import { suggestNext } from '../../domain/snc/progression';
 import { plannedFor } from '../../domain/snc/session';
 import { formatDateTime, minutesBetween } from '../../lib/time';
 import type { Exercise, ExerciseLog, Session } from '../../types';
+import { kindFamily } from '../../types';
 import { useLive } from '../../ui/hooks/useLive';
 import { Chips, Sheet, Stepper } from '../../ui/widgets';
 import { ExerciseCard } from './ExerciseCard';
@@ -32,6 +33,8 @@ export function SessionScreen({ id }: { id: string }) {
   if (session === null) return <p className="muted">This session no longer exists.</p>;
 
   const finished = session.status === 'finished';
+  // BJJ and striking sessions have no exercise list (their logging arrives in Phase 3).
+  const isGym = kindFamily(session.kind) === 'snc' || logs.length > 0;
   return (
     <>
       <section className="card">
@@ -40,7 +43,9 @@ export function SessionScreen({ id }: { id: string }) {
           <span className={`pill ${finished ? 'good' : 'warn'}`}>{finished ? 'Finished' : 'In progress'}</span>
         </div>
         <p className="small muted">Started {formatDateTime(session.start)}{finished && ` · ${session.durationMin} min · RPE ${session.rpe ?? '–'}${session.rpeStatus === 'provisional' ? ' (to confirm)' : ''} · load ${session.loadAU ?? '–'}`}</p>
-        <SessionParagraph session={session} logs={logs} exercises={exercises} />
+        {isGym && <SessionParagraph session={session} logs={logs} exercises={exercises} />}
+        {session.source === 'notion' && <p className="small muted">Imported from Notion.</p>}
+        {session.notes && <p style={{ whiteSpace: 'pre-line' }}>{session.notes}</p>}
         {!finished && logs.length > 0 && (
           <button type="button" className="btn small" onClick={() => setPct(true)}>± % to everything</button>
         )}
@@ -52,7 +57,7 @@ export function SessionScreen({ id }: { id: string }) {
         return <ExerciseCard key={log.id} log={log} ex={ex} planned={plannedFor(planned, log.exerciseId)} week={week} sessionStart={session.start} />;
       })}
 
-      <button type="button" className="btn block" onClick={() => setPicker(true)}>+ Add exercise</button>
+      {isGym && <button type="button" className="btn block" onClick={() => setPicker(true)}>+ Add exercise</button>}
       {!finished ? (
         <button type="button" className="btn primary block" onClick={() => setFinishing(true)}>Finish session</button>
       ) : (

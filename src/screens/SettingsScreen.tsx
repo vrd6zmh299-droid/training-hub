@@ -6,6 +6,7 @@ import { backupFilename, exportAll, importAll } from '../db/backup';
 import { getSettings, saveSettings } from '../db/settings';
 import { storageEstimate } from '../db/storage';
 import { formatDateTime } from '../lib/time';
+import { importNotionFile, type NotionImportReport } from '../data/notionImport';
 import type { AppSettings, ThemePref } from '../types';
 
 export function SettingsScreen() {
@@ -15,6 +16,8 @@ export function SettingsScreen() {
   const [mode, setMode] = useState<'merge' | 'replace'>('merge');
   const [message, setMessage] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const notionInput = useRef<HTMLInputElement>(null);
+  const [notion, setNotion] = useState<{ busy?: boolean; report?: NotionImportReport; error?: string }>({});
 
   useEffect(() => {
     getSettings().then(setSettings);
@@ -64,8 +67,46 @@ export function SettingsScreen() {
     }
   }
 
+  async function doNotionImport(file: File) {
+    setNotion({ busy: true });
+    try {
+      setNotion({ report: await importNotionFile(file) });
+    } catch (e) {
+      setNotion({ error: (e as Error).message });
+    } finally {
+      if (notionInput.current) notionInput.current.value = '';
+    }
+  }
+
+  const r = notion.report;
   return (
     <>
+      <section className="card">
+        <h2>Import from Notion</h2>
+        <p className="muted small">Brings in every session from your Notion Training Log, including the weights in the Lifts column.</p>
+        <ol className="small">
+          <li>In Notion, open the <strong>Training Log</strong> database.</li>
+          <li>Tap <strong>•••</strong> (top right) → <strong>Export</strong>.</li>
+          <li>Format: <strong>Markdown &amp; CSV</strong>. Tap <strong>Export</strong> and save the .zip file.</li>
+          <li>Tap the button below and pick that .zip (or the .csv inside it).</li>
+        </ol>
+        <input ref={notionInput} type="file" accept=".zip,.csv,application/zip,text/csv" hidden
+          onChange={(e) => e.target.files?.[0] && doNotionImport(e.target.files[0])} />
+        <button className="btn primary block" disabled={notion.busy} onClick={() => notionInput.current?.click()}>
+          {notion.busy ? 'Importing…' : 'Choose Notion export'}
+        </button>
+        <p className="small muted">Safe to repeat: sessions already imported are updated, not duplicated. Sessions you logged in this app are never changed.</p>
+        {notion.error && <p role="status" className="small" style={{ color: 'var(--bad)' }}>Import failed: {notion.error}</p>}
+        {r && (
+          <div role="status" className="small">
+            <p><strong>Done.</strong> {r.sessions} sessions ({r.added} new, {r.updated} updated), {r.sets} sets.</p>
+            {r.newExercises.length > 0 && <p>Added to your exercise list: {r.newExercises.join(', ')}.</p>}
+            {r.skippedRows > 0 && <p>{r.skippedRows} row{r.skippedRows > 1 ? 's' : ''} had no date and were skipped.</p>}
+            {r.warnings.length > 0 && <ul>{r.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul>}
+          </div>
+        )}
+      </section>
+
       <section className="card">
         <h2>Appearance</h2>
         <div className="segmented" role="radiogroup" aria-label="Theme">

@@ -61,3 +61,18 @@ export function nowIso(): string {
 function toDate(v: string | Date): Date {
   return v instanceof Date ? v : new Date(v);
 }
+
+const zoneParts = new Intl.DateTimeFormat('en-GB', {
+  timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+});
+
+/** "2026-11-30" + "16:00" (London wall-clock time) → UTC ISO instant. Handles BST. */
+export function londonToIso(date: string, time = '12:00'): string {
+  const [y, mo, d] = date.split('-').map(Number);
+  const [h, mi] = time.split(':').map(Number);
+  const guess = Date.UTC(y, mo - 1, d, h, mi);
+  // How far London is ahead of UTC at that moment (0 in winter, 60 min in summer).
+  const p = Object.fromEntries(zoneParts.formatToParts(new Date(guess)).map((x) => [x.type, x.value]));
+  const shown = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute);
+  return new Date(guess - (shown - guess)).toISOString();
+}
